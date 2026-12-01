@@ -1,7 +1,7 @@
 # AcademyFind — Intern Take-Home Challenge
 
-**Timeframe:** 48–72 hours (expected effort: ~4–5 hours)  
-**AI Policy:** You are encouraged to use Claude Code, Cursor, ChatGPT, or any AI tool. We care about your **debugging, engineering judgment, SEO/AI visibility thinking, and ownership**—not typing speed. However, you are **100% responsible for every line you ship** and will defend it live.
+**Timeframe:** 48 hours 
+**AI Policy:** You are allowed to use any AI tools. We care about your **debugging, engineering judgment, SEO/AI visibility thinking, and ownership**—not typing speed. However, you are **100% responsible for every line you ship** and will defend it live.
 
 ---
 
