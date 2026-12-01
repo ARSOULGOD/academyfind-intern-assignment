@@ -1,0 +1,264 @@
+[
+  {
+    "slug": "allen-career-institute-kota",
+    "name": "Allen Career Institute",
+    "city": "kota",
+    "exam": "jee",
+    "address": "Sankalp, CP-6, Indra Vihar, Kota, Rajasthan 324005",
+    "annualFeeInr": 162000,
+    "batchSize": 180,
+    "rating": 4.6,
+    "reviewCount": 1420,
+    "hostelAvailable": true,
+    "scholarshipAvailable": true,
+    "foundedYear": 1988,
+    "highlights": [
+      "Dedicated Nurture (Class 11) and Enthusiast (Class 12) JEE batches",
+      "Weekly minor tests with All-India rank analytics",
+      "Doubt counters open 8 AM to 8 PM"
+    ],
+    "description": "Flagship JEE coaching center in Indra Vihar, Kota known for structured study material, large test series, and consistent top-100 JEE Advanced selections.",
+    "faqs": [
+      {
+        "q": "What is the annual fee for Allen Kota JEE Nurture batch?",
+        "a": "The annual tuition fee is ₹1,62,000, with up to 90% scholarship available via ASAT and TALLENTEX."
+      },
+      {
+        "q": "Does Allen Kota provide hostel facilities?",
+        "a": "Allen partners with verified hostels around Indra Vihar and Jawahar Nagar; hostel fees are separate from tuition."
+      }
+    ]
+  },
+  {
+    "slug": "resonance-edeventures-kota",
+    "name": "Resonance Eduventures",
+    "city": "kota",
+    "exam": "jee",
+    "address": "CG Tower, A-46 & 52, IPIA, Near City Mall, Jhalawar Road, Kota 324005",
+    "annualFeeInr": 148000,
+    "batchSize": 140,
+    "rating": 4.4,
+    "reviewCount": 890,
+    "hostelAvailable": true,
+    "scholarshipAvailable": true,
+    "foundedYear": 2001,
+    "highlights": [
+      "Strong Kota faculty pool for Physics and Mathematics",
+      "Daily Practice Problems (DPPs) with video solutions",
+      "Dedicated dropper (Vikas / Vijay) batches"
+    ],
+    "description": "Established JEE coaching institute in Kota offering structured DPP-based preparation for Class 11, 12, and droppers.",
+    "faqs": [
+      {
+        "q": "What is Resonance Kota's JEE fee structure?",
+        "a": "Annual tuition for JEE Main + Advanced classroom batches is ₹1,48,000 before ResoNET scholarships."
+      }
+    ]
+  },
+  {
+    "slug": "motion-education-kota",
+    "name": "Motion Education",
+    "city": "kota",
+    "exam": "jee",
+    "address": "394, Rajeev Gandhi Nagar, Kota, Rajasthan 324005",
+    "annualFeeInr": 135000,
+    "batchSize": 110,
+    "rating": 4.5,
+    "reviewCount": 610,
+    "hostelAvailable": false,
+    "scholarshipAvailable": true,
+    "foundedYear": 2007,
+    "highlights": [
+      "Smaller average batch size compared to legacy Kota giants",
+      "Hybrid recorded backup for missed classes",
+      "Personalized mentorship program for droppers"
+    ],
+    "description": "Kota-based JEE & NEET institute led by NV Sir, popular for slightly smaller batch sizes and hybrid lecture backup.",
+    "faqs": [
+      {
+        "q": "What is the batch size at Motion Education Kota?",
+        "a": "Typical classroom batches range around 100–120 students."
+      }
+    ]
+  },
+  {
+    "slug": "kota-apex-tutorials",
+    "name": "Apex JEE Tutorials",
+    "city": "kota",
+    "exam": "jee",
+    "address": "Vigyan Nagar, Kota, Rajasthan",
+    "annualFeeInr": null,
+    "batchSize": null,
+    "rating": null,
+    "reviewCount": 0,
+    "hostelAvailable": null,
+    "scholarshipAvailable": null,
+    "foundedYear": null,
+    "highlights": [],
+    "description": null,
+    "faqs": []
+  },
+  {
+    "slug": "kota-sankalp-study-point",
+    "name": "Sankalp Study Point",
+    "city": "kota",
+    "exam": "jee",
+    "address": "Talwandi Sector 2, Kota, Rajasthan",
+    "annualFeeInr": null,
+    "batchSize": null,
+    "rating": null,
+    "reviewCount": 0,
+    "hostelAvailable": null,
+    "scholarshipAvailable": null,
+    "foundedYear": null,
+    "highlights": [],
+    "description": null,
+    "faqs": []
+  },
+  {
+    "slug": "aakash-institute-south-ex-delhi",
+    "name": "Aakash Institute (South Ex)",
+    "city": "delhi",
+    "exam": "neet",
+    "address": "E-14, South Extension Part II, New Delhi 110049",
+    "annualFeeInr": 156000,
+    "batchSize": 95,
+    "rating": 4.5,
+    "reviewCount": 1180,
+    "hostelAvailable": false,
+    "scholarshipAvailable": true,
+    "foundedYear": 1988,
+    "highlights": [
+      "NCERT-focused Biology & Chemistry modules",
+      "AIATS (All India Aakash Test Series) benchmarking",
+      "ANTHE scholarship up to 100% on tuition"
+    ],
+    "description": "Premier NEET-UG coaching center in South Delhi with NCERT-aligned modules and national-level AIATS test series.",
+    "faqs": [
+      {
+        "q": "What is the fee for Aakash South Ex NEET dropper batch?",
+        "a": "The annual fee is ₹1,56,000 before ANTHE or iACST scholarships."
+      }
+    ]
+  },
+  {
+    "slug": "pw-vidyapeeth-janakpuri-delhi",
+    "name": "PW Vidyapeeth (Janakpuri)",
+    "city": "delhi",
+    "exam": "neet",
+    "address": "District Centre, Janakpuri, New Delhi 110058",
+    "annualFeeInr": 78000,
+    "batchSize": 130,
+    "rating": 4.4,
+    "reviewCount": 740,
+    "hostelAvailable": false,
+    "scholarshipAvailable": true,
+    "foundedYear": 2022,
+    "highlights": [
+      "Significantly lower tuition fee under ₹80,000/year",
+      "Smart-board classrooms with recorded revision access",
+      "Offline doubt-resolution faculty on campus"
+    ],
+    "description": "Affordable offline NEET coaching center in West Delhi offering smart-board classes and recorded revision libraries.",
+    "faqs": [
+      {
+        "q": "Is PW Vidyapeeth Delhi under 1 lakh?",
+        "a": "Yes, the annual NEET classroom fee is ₹78,000."
+      }
+    ]
+  },
+  {
+    "slug": "delhi-medprep-academy",
+    "name": "MedPrep Academy Rohini",
+    "city": "delhi",
+    "exam": "neet",
+    "address": "Sector 7, Rohini, New Delhi",
+    "annualFeeInr": null,
+    "batchSize": null,
+    "rating": null,
+    "reviewCount": 0,
+    "hostelAvailable": null,
+    "scholarshipAvailable": null,
+    "foundedYear": null,
+    "highlights": [],
+    "description": null,
+    "faqs": []
+  },
+  {
+    "slug": "delhi-biocore-classes",
+    "name": "BioCore NEET Classes",
+    "city": "delhi",
+    "exam": "neet",
+    "address": "Laxmi Nagar, New Delhi",
+    "annualFeeInr": null,
+    "batchSize": null,
+    "rating": null,
+    "reviewCount": 0,
+    "hostelAvailable": null,
+    "scholarshipAvailable": null,
+    "foundedYear": null,
+    "highlights": [],
+    "description": null,
+    "faqs": []
+  },
+  {
+    "slug": "vajiram-and-ravi-delhi",
+    "name": "Vajiram & Ravi",
+    "city": "delhi",
+    "exam": "upsc",
+    "address": "9-B, Bada Bazar Marg, Old Rajinder Nagar, New Delhi 110060",
+    "annualFeeInr": 175000,
+    "batchSize": 320,
+    "rating": 4.6,
+    "reviewCount": 2150,
+    "hostelAvailable": false,
+    "scholarshipAvailable": false,
+    "foundedYear": 1976,
+    "highlights": [
+      "Flagship GS Prelims-cum-Mains classroom course in ORN",
+      "Dedicated current affairs Yellow Books and test series",
+      "Strong alumni network of IAS/IPS rankers"
+    ],
+    "description": "Historic UPSC Civil Services coaching institute in Old Rajinder Nagar, New Delhi known for GS foundation and Mains answer-writing.",
+    "faqs": [
+      {
+        "q": "What is Vajiram & Ravi's GS foundation fee?",
+        "a": "The General Studies Prelims-cum-Mains classroom program costs ₹1,75,000."
+      }
+    ]
+  },
+  {
+    "slug": "delhi-civil-mantra",
+    "name": "Civil Mantra IAS",
+    "city": "delhi",
+    "exam": "upsc",
+    "address": "Mukherjee Nagar, New Delhi",
+    "annualFeeInr": null,
+    "batchSize": null,
+    "rating": null,
+    "reviewCount": 0,
+    "hostelAvailable": null,
+    "scholarshipAvailable": null,
+    "foundedYear": null,
+    "highlights": [],
+    "description": null,
+    "faqs": []
+  },
+  {
+    "slug": "patna-horizon-jee",
+    "name": "Horizon IIT-JEE Centre",
+    "city": "patna",
+    "exam": "jee",
+    "address": "Boring Road, Patna, Bihar",
+    "annualFeeInr": null,
+    "batchSize": null,
+    "rating": null,
+    "reviewCount": 0,
+    "hostelAvailable": null,
+    "scholarshipAvailable": null,
+    "foundedYear": null,
+    "highlights": [],
+    "description": null,
+    "faqs": []
+  }
+]
