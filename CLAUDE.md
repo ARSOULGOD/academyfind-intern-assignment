@@ -25,15 +25,18 @@ The brief is in `README.md`. Decisions and the audit write-up go in `DECISIONS.m
 
 ```
 src/data/institutes.json        static dataset (12 rows here, ~15k in prod)
-src/lib/institutes.ts           Institute type + lookup helpers (by slug, by city/exam, combos)
+src/lib/institutes.ts           Institute type + lookup helpers (by slug, by city/exam, combos) + isRichInstitute
+src/lib/ask.ts                  facts text, facts fallback, number check (pure; self-check scripts/ask.test.mjs)
+src/lib/upstash.ts              redis(commands) via Upstash REST /pipeline; null on any failure, never throws
+src/proxy.ts                    /api/* only: same-origin check (403) + per-IP rate limit (429)
 src/app/layout.tsx              root layout + site-wide metadata
 src/app/page.tsx                home: links to every city/exam hub
 src/app/coaching/[city]/[exam]  city+exam hub page
 src/app/institute/[slug]        institute detail page
 src/app/robots.ts, sitemap.ts   crawler files (Next metadata routes)
-src/app/api/institutes          GET ?city&exam → institutes JSON
-src/app/api/ask-institute       POST {slugs, question} → Groq answer
-src/components/InstituteAiSummary.tsx  client "Ask AI" box on the detail page
+src/app/api/institutes          GET ?city&exam[&page] → listing fields only, 10 per page
+src/app/api/ask-institute       POST {slugs (1–2), question} → grounded Groq answer or facts fallback; cache + budget
+src/components/InstituteAiSummary.tsx  client "Ask AI" box: detail page (1 institute) and city-page compare (2+ rich)
 ```
 
 ## Data model
@@ -52,13 +55,18 @@ src/components/InstituteAiSummary.tsx  client "Ask AI" box on the detail page
 ## Progress
 
 - [x] Task 1: done and live at **https://academyfind-intern-assignment.vercel.app** (Vercel, auto-deploys on push to `main`). Spec `docs/superpowers/specs/2026-12-02-task1-staging-fixes-design.md`, plan `docs/superpowers/plans/2026-12-02-task1-staging-fixes.md`. Thin rule = option A (thin pages live but `noindex, follow`, out of sitemap, no JSON-LD, no AI). All plan checks pass on the live site. Code is in the user's own private repo `https://github.com/ARSOULGOD/academyfind-intern-assignment` (git remote `personal`; `origin` is the company repo, never push there). Vercel env: `NEXT_PUBLIC_SITE_URL=https://academyfind-intern-assignment.vercel.app` (no trailing `.` or `/`; a stray `.` once leaked into every canonical). Ask box confirmed by the user in a real browser: it shows the demo-mode message.
-  - For Task 3: `/api/ask-institute` returns `keyPrefix` (first 8 chars of the key) on errors and accepts `NEXT_PUBLIC_GEMINI_API_KEY`. `/api/institutes` is open. `InstituteAiSummary.handleAsk` has no `catch`, so it must handle 429s, non-JSON bodies and a rejected fetch. If per-bot robots groups are added, each group needs its own `Disallow: /api/`, because a bot matching its own group ignores `*`.
+  - If per-bot robots groups are ever added, each group needs its own `Disallow: /api/`, because a bot matching its own group ignores `*`.
 - Learned: `next dev` rewrites `next-env.d.ts` and generates an untracked `AGENTS.md`; don't commit either.
+- Learned (Task 3):
+  - Stop a local server by the PID listening on its port (`ss -ltnp | grep :3100`). `pkill -f "next start"` also matches and kills the calling shell.
+  - `tsc --noEmit` leaves an untracked `tsconfig.tsbuildinfo`; delete it, don't commit it.
+  - Browser checks work through the Claude in Chrome extension once it is connected. Its screenshots land in `/tmp/claude-chrome-screenshots-*`; copy the ones worth keeping into `docs/screenshots/<task>/` and link them from DECISIONS.md. Task 2's screenshots can follow the same pattern (`docs/screenshots/task2/`).
+  - Polling the live ask endpoint: stay under 5 asks a minute, or our own rate limit answers 429.
 - [ ] Task 2
-- [x] Task 3: done and live (merged to `main`, pushed to `personal`). Spec `docs/superpowers/specs/2026-12-02-task3-grounded-ai-bot-defense-design.md`, plan `docs/superpowers/plans/2026-12-02-task3-grounded-ai-bot-defense.md`, write-up in DECISIONS.md (Task 3 sections). `src/proxy.ts` (only `/api/:path*`: same-origin check + Upstash per-IP limits), `src/lib/upstash.ts`, `src/lib/ask.ts` (facts, fallback, number check), rewritten ask route, locked-down `/api/institutes`, Ask box with compare mode on city pages.
-  - Vercel env: `GROQ_API_KEY` (replaces `GEMINI_API_KEY`, which can be removed) plus the Upstash integration's `KV_REST_API_URL` / `KV_REST_API_TOKEN` (confirmed names). The same values are in the git-ignored `.env.local`, so local runs share the live Upstash cache and AI budget (`ai:h:*`, `ai:d:*`, `ask:v1:*`).
-  - Model is Groq `openai/gpt-oss-120b` (`reasoning_effort: "low"`, `include_reasoning: false`), switched from Gemini on 2026-12-02: `gemini-2.5-flash` was retired for new keys (404) and `gemini-3.5-flash` often answered 503 or hung. gpt-oss-120b answered in under 1 s. Groq live checks after the switch are still pending.
+- [x] Task 3: done, live and browser-checked. Specs/plans: `docs/superpowers/specs/2026-12-02-task3-grounded-ai-bot-defense-design.md` + `...-task3-groq-switch-design.md`, plans of the same names in `docs/superpowers/plans/`. Write-up in DECISIONS.md (Task 3 sections). Code: `src/proxy.ts` (only `/api/:path*`: same-origin check + Upstash per-IP limits), `src/lib/upstash.ts`, `src/lib/ask.ts` (facts, fallback, number check), rewritten ask route, locked-down `/api/institutes`, Ask box with compare mode on city pages.
+  - AI provider: Groq `openai/gpt-oss-120b` (`reasoning_effort: "low"`, `include_reasoning: false`), answers in under 1 s and tersely (e.g. "No."; the user is fine with that). Switched from Gemini on 2026-12-02: `gemini-2.5-flash` is retired for new keys (404) and `gemini-3.5-flash` often answered 503 or hung.
+  - Vercel env: `GROQ_API_KEY` (set and working live) plus the Upstash integration's `KV_REST_API_URL` / `KV_REST_API_TOKEN`. `GEMINI_API_KEY` is unused; delete it on Vercel if still there. The same values are in the git-ignored `.env.local`, so local runs share the live Upstash cache and AI budget (`ai:h:*`, `ai:d:*`, `ask:v1:*`).
   - Self-check: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/ask.test.mjs`. For no-key local checks, start with `GROQ_API_KEY= KV_REST_API_URL= KV_REST_API_TOKEN= npx next start -p 3100` (Next never overrides a preset env var, even an empty one). Every API curl needs `-H 'Sec-Fetch-Site: same-origin'`.
-  - Live-verified: 403s, 429 at the 6th ask a minute (spoofed `X-Forwarded-For` doesn't bypass it on Vercel), encoded paths also 429, crawler UAs 200 on pages, cached AI answer served live (these live checks ran before the Groq switch). Groq verified locally (real answers, cache, compare). Vercel needs `GROQ_API_KEY` set, or the live site serves only the facts fallback. Browser checks passed on the live site (2026-12-02, Chrome): both Ask boxes, same institute twice, cleared answer on dropdown change, friendly 429 message.
-  - The Gemini key and Upstash token were pasted in chat on 2026-12-02: rotate both after grading, and rotate the Groq key too if it is ever pasted in chat.
+  - Live-verified: 403s; 429 at the 6th ask a minute (a spoofed `X-Forwarded-For` doesn't bypass it on Vercel); encoded paths also 429; crawler UAs 200 on pages; real Groq answer live. Browser checks passed in Chrome on 2026-12-02: both Ask boxes, same institute twice, answer cleared on dropdown change, friendly 429 message. Screenshots in `docs/screenshots/task3/`, linked from DECISIONS.md.
+  - Open item: the Gemini key, Upstash token and Groq key were all pasted in chat on 2026-12-02. Rotate all three after grading (Upstash: Reset Credentials, then update Vercel).
 - [ ] Task 4
