@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
   const cached = (await redis([["GET", key]]))?.[0]; // null (Upstash down) is just a miss
   if (typeof cached === "string" && cached) return NextResponse.json({ answer: cached });
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return fallback();
 
   // Counted before the call, so failed attempts spend budget too. Fails closed.
@@ -74,27 +74,30 @@ export async function POST(req: NextRequest) {
 
   try {
     const facts = factsText(insts);
-    const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: `${RULES}\n\nFACTS:\n${facts}` }] },
-          contents: [{ role: "user", parts: [{ text: question }] }],
-          // Thinking tokens count against maxOutputTokens and can leave the answer empty.
-          generationConfig: { temperature: 0, maxOutputTokens: 300, thinkingConfig: { thinkingBudget: 0 } },
-        }),
-        signal: AbortSignal.timeout(10000),
-      },
-    );
-    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-120b",
+        messages: [
+          { role: "system", content: `${RULES}\n\nFACTS:\n${facts}` },
+          { role: "user", content: question },
+        ],
+        // Hidden reasoning counts against the cap; "low" used about 25 of 300 tokens.
+        temperature: 0,
+        max_completion_tokens: 300,
+        reasoning_effort: "low",
+        include_reasoning: false,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
     const data = await res.json();
-    // MAX_TOKENS/SAFETY mean a cut-off answer; never show or cache it.
-    if (data?.candidates?.[0]?.finishReason !== "STOP") throw new Error("Gemini did not finish (finishReason)");
-    const parts: { text?: string }[] = data?.candidates?.[0]?.content?.parts ?? [];
-    const answer = parts.map((p) => p.text ?? "").join("").trim();
-    if (!answer) throw new Error("Gemini returned no answer");
+    // "length" etc. mean a cut-off answer; never show or cache it.
+    if (data?.choices?.[0]?.finish_reason !== "stop") throw new Error("Groq did not finish (finish_reason)");
+    const content = data?.choices?.[0]?.message?.content;
+    const answer = typeof content === "string" ? content.trim() : "";
+    if (!answer) throw new Error("Groq returned no answer");
     if (!onlyKnownNumbers(answer, facts)) throw new Error("Answer had numbers not in facts");
 
     await redis([["SET", key, answer, "EX", 86400]]);
