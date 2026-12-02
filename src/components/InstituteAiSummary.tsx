@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export default function InstituteAiSummary({
   slug,
@@ -12,24 +12,6 @@ export default function InstituteAiSummary({
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<string>("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    setLoading(true);
-    fetch("/api/ask-institute", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slug,
-        question: `Give a quick student overview of ${name}.`,
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setAnswer(data.answer || data.error || "Unable to load AI summary.");
-      })
-      .catch(() => setAnswer("Failed to reach AI service."))
-      .finally(() => setLoading(false));
-  }, [slug, name]);
 
   async function handleAsk(e: React.FormEvent) {
     e.preventDefault();
@@ -52,9 +34,11 @@ export default function InstituteAiSummary({
     <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-6">
       <h2 className="text-base font-semibold text-stone-900">Ask AI about {name}</h2>
 
-      <div className="mt-3 rounded-lg bg-white p-4 text-sm text-stone-700 shadow-xs">
-        {loading ? "Thinking..." : answer}
-      </div>
+      {(loading || answer) && (
+        <div className="mt-3 rounded-lg bg-white p-4 text-sm text-stone-700 shadow-xs">
+          {loading ? "Thinking..." : answer}
+        </div>
+      )}
 
       <form onSubmit={handleAsk} className="mt-4 flex gap-2">
         <input

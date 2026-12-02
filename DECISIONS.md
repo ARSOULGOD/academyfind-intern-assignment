@@ -60,3 +60,15 @@ Scale note (not built): at 15k institutes, building every page at deploy time ge
 - **Why:** the client fetch left the HTML empty for crawlers. Verified: build lists the 4 combos as `●` (was `ƒ`), Allen appears in the raw HTML, and `mars/xyz` and `Kota/JEE` return 404 (were 200).
 - **Thought process:** the title, description and canonical are set per page; `noindex, follow` is added only when no institute on the page is rich (patna/jee). Kota shows no robots meta.
 - **Why not the alternatives:** calling `/api/institutes` from the server adds a pointless hop and an HTTP dependency at build; keeping the client fetch stays invisible to crawlers. `dynamicParams = true` would render any URL as a 200 empty page.
+
+### src/app/institute/[slug]/page.tsx
+- **What:** added `generateStaticParams`, `dynamicParams = false` and `generateMetadata` (title, description, relative canonical, `noindex, follow` on thin pages). Rich pages also get an `EducationalOrganization` JSON-LD script and the AI box; thin pages get neither.
+- **Why:** the page had the generic site title, no canonical and no structured data. Verified: build lists the slugs as `●` (was `ƒ`), Allen's title/canonical are per page, Apex has `noindex, follow`, `no-such-slug` returns 404.
+- **Thought process:** JSON-LD omits `description` when null and adds `aggregateRating` only with a rating and at least 1 review, so it holds no `null` (verified: 0). Thin pages have nothing to ground an AI answer on, so the budget would go on guesses.
+- **Why not the alternatives:** JSON-LD on thin pages would claim facts we do not have; `dynamicParams = true` would serve unknown slugs as 200.
+
+### src/components/InstituteAiSummary.tsx
+- **What:** removed the `useEffect` that POSTed to `/api/ask-institute` on mount; the answer box now renders only while loading or when there is an answer.
+- **Why:** that effect called the LLM on every page view, including every crawler hit, so cost scaled with traffic instead of use. Verified: `grep useEffect` finds nothing.
+- **Thought process:** the AI call now only happens when a user submits the form. Without the auto-call the box would be empty, so it is hidden until needed. The rest of the component is unchanged.
+- **Why not the alternatives:** caching the auto-call still spends the first call per page and per instance; a lazy fetch on scroll still fires for bots that render JS.

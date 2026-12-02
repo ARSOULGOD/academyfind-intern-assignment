@@ -1,13 +1,34 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getInstituteBySlug } from "@/lib/institutes";
+import { SITE_URL } from "@/lib/site";
+import { ALL_INSTITUTES, getInstituteBySlug, isRichInstitute } from "@/lib/institutes";
 import InstituteAiSummary from "@/components/InstituteAiSummary";
 
-export default async function InstituteDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+type Props = { params: Promise<{ slug: string }> };
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return ALL_INSTITUTES.map(({ slug }) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const inst = getInstituteBySlug(slug);
+  if (!inst) return {};
+  const EXAM = inst.exam.toUpperCase();
+  const City = inst.city.charAt(0).toUpperCase() + inst.city.slice(1);
+  return {
+    title: `${inst.name} — ${EXAM} Coaching in ${City} | AcademyFind`,
+    description:
+      inst.description ?? `${inst.name}, ${EXAM} coaching institute at ${inst.address}.`,
+    alternates: { canonical: `/institute/${slug}` },
+    ...(!isRichInstitute(inst) && { robots: { index: false, follow: true } }),
+  };
+}
+
+export default async function InstituteDetailPage({ params }: Props) {
   const { slug } = await params;
   const inst = getInstituteBySlug(slug);
 
@@ -15,8 +36,40 @@ export default async function InstituteDetailPage({
     notFound();
   }
 
+  const rich = isRichInstitute(inst);
+  const City = inst.city.charAt(0).toUpperCase() + inst.city.slice(1);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "EducationalOrganization",
+    name: inst.name,
+    url: `${SITE_URL}/institute/${inst.slug}`,
+    ...(inst.description && { description: inst.description }),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: inst.address,
+      addressLocality: City,
+      addressCountry: "IN",
+    },
+    ...(inst.rating !== null &&
+      inst.reviewCount > 0 && {
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: inst.rating,
+          reviewCount: inst.reviewCount,
+        },
+      }),
+  };
+
   return (
     <div className="space-y-6">
+      {rich && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <div className="text-sm text-stone-500">
         <Link href={`/coaching/${inst.city}/${inst.exam}`} className="hover:text-amber-700 capitalize">
           {inst.city} {inst.exam.toUpperCase()}
@@ -72,7 +125,7 @@ export default async function InstituteDetailPage({
         ) : null}
       </section>
 
-      <InstituteAiSummary slug={inst.slug} name={inst.name} />
+      {rich && <InstituteAiSummary slug={inst.slug} name={inst.name} />}
     </div>
   );
 }
