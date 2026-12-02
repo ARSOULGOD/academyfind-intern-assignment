@@ -63,5 +63,6 @@ test("onlyKnownNumbers", () => {
   assert.equal(onlyKnownNumbers("Rating 4.6 from 1,420 reviews.", facts), true);
   assert.equal(onlyKnownNumbers("The fee is about ₹1,50,000.", facts), false);
   assert.equal(onlyKnownNumbers("About 1.62 lakh.", facts), false);
+  assert.equal(onlyKnownNumbers("फीस ₹१,५०,००० है", facts), false); // non-ASCII digits must not slip past
   assert.equal(onlyKnownNumbers("Hostel fee: Not verified / not available.", facts), true);
 });

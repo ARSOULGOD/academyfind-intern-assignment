@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
   try {
     const facts = factsText(insts);
     const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -90,6 +90,8 @@ export async function POST(req: NextRequest) {
     );
     if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
     const data = await res.json();
+    // MAX_TOKENS/SAFETY mean a cut-off answer; never show or cache it.
+    if (data?.candidates?.[0]?.finishReason !== "STOP") throw new Error("Gemini did not finish (finishReason)");
     const parts: { text?: string }[] = data?.candidates?.[0]?.content?.parts ?? [];
     const answer = parts.map((p) => p.text ?? "").join("").trim();
     if (!answer) throw new Error("Gemini returned no answer");

@@ -39,7 +39,7 @@ export function factsFallback(insts: Institute[]): string {
   return ["AI is unavailable right now. Here are the verified facts:", ...lines].join("\n");
 }
 
-const numbers = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((m) => m.replaceAll(",", ""));
+const numbers = (s: string) => (s.match(/\p{Nd}[\p{Nd},]*(?:\.\p{Nd}+)?/gu) ?? []).map((m) => m.replaceAll(",", ""));
 
 // Blocks invented figures: every number in the answer must already appear in the facts.
 export function onlyKnownNumbers(answer: string, facts: string): boolean {

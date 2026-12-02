@@ -60,7 +60,10 @@ export default function InstituteAiSummary({
               key={label}
               aria-label={label}
               value={value}
-              onChange={(e) => set(e.target.value)}
+              onChange={(e) => {
+                set(e.target.value);
+                setAnswer("");
+              }}
               className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
               {institutes.map((i) => (

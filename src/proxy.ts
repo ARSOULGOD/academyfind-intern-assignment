@@ -23,7 +23,11 @@ export async function proxy(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { pathname } = req.nextUrl;
+  // nextUrl.pathname stays percent-encoded (/api/ask%2Dinstitute); decode so the limit and key match the real route.
+  let pathname = req.nextUrl.pathname;
+  try {
+    pathname = decodeURIComponent(pathname);
+  } catch {}
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
     req.headers.get("x-real-ip") ||
