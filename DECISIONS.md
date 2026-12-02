@@ -72,3 +72,10 @@ Scale note (not built): at 15k institutes, building every page at deploy time ge
 - **Why:** that effect called the LLM on every page view, including every crawler hit, so cost scaled with traffic instead of use. Verified: `grep useEffect` finds nothing.
 - **Thought process:** the AI call now only happens when a user submits the form. Without the auto-call the box would be empty, so it is hidden until needed. The rest of the component is unchanged.
 - **Why not the alternatives:** caching the auto-call still spends the first call per page and per instance; a lazy fetch on scroll still fires for bots that render JS.
+
+## Task 1 — Known risks
+
+- **`NEXT_PUBLIC_SITE_URL` must be set on Vercel.** Without it every canonical, sitemap URL and JSON-LD `url` points at `https://academyfind.com`, not the deployed site.
+- **This staging site is indexable on purpose.** A real staging site should be `noindex` so it never competes with production. It is open here only because the brief asks to prove crawlability.
+- **The API routes are not fixed yet (Task 3).** `/api/ask-institute` answers without grounding in the institute's data and returns the first 8 characters of the key (`keyPrefix`) in its error response; it also accepts the key as `NEXT_PUBLIC_GEMINI_API_KEY`, and Next inlines any `NEXT_PUBLIC_` value into client code that references it, so a key must never live under that name. `/api/institutes` is open to anyone. So no Gemini key is deployed until Task 3.
+- **Prebuilding every page does not scale to 15k.** See the scale note above.
