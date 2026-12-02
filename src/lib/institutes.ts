@@ -49,3 +49,7 @@ export function getCityExamCombos(): Array<{ city: string; exam: string }> {
   }
   return combos;
 }
+
+export function isRichInstitute(inst: Institute): boolean {
+  return inst.annualFeeInr !== null || inst.reviewCount > 0 || inst.description !== null;
+}

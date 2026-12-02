@@ -1,13 +1,22 @@
 import type { MetadataRoute } from "next";
-import { ALL_INSTITUTES } from "@/lib/institutes";
+import {
+  ALL_INSTITUTES,
+  getCityExamCombos,
+  getInstitutesByCityAndExam,
+  isRichInstitute,
+} from "@/lib/institutes";
+import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://academyfind.com";
+  const hubs = getCityExamCombos().filter(({ city, exam }) =>
+    getInstitutesByCityAndExam(city, exam).some(isRichInstitute)
+  );
 
-  return ALL_INSTITUTES.map((inst) => ({
-    url: `${baseUrl}/institute/${inst.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "daily",
-    priority: 0.8,
-  }));
+  return [
+    { url: `${SITE_URL}/` },
+    ...hubs.map(({ city, exam }) => ({ url: `${SITE_URL}/coaching/${city}/${exam}` })),
+    ...ALL_INSTITUTES.filter(isRichInstitute).map((inst) => ({
+      url: `${SITE_URL}/institute/${inst.slug}`,
+    })),
+  ];
 }
