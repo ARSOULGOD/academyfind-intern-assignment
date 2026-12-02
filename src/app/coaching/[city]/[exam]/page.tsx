@@ -20,11 +20,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const institutes = getInstitutesByCityAndExam(city, exam);
   const EXAM = exam.toUpperCase();
   const City = city.charAt(0).toUpperCase() + city.slice(1);
+  const rich = institutes.some(isRichInstitute);
+  const n = institutes.length;
   return {
     title: `Best ${EXAM} Coaching in ${City} | AcademyFind`,
-    description: `Compare ${institutes.length} ${EXAM} coaching institutes in ${City}: annual fees, batch sizes, hostel availability and student ratings.`,
+    description: rich
+      ? `Compare ${n} ${EXAM} coaching institutes in ${City}: annual fees, batch sizes, hostel availability and student ratings.`
+      : `${n} ${EXAM} coaching ${n === 1 ? "institute" : "institutes"} in ${City}.`,
     alternates: { canonical: `/coaching/${city}/${exam}` },
-    ...(!institutes.some(isRichInstitute) && { robots: { index: false, follow: true } }),
+    ...(!rich && { robots: { index: false, follow: true } }),
   };
 }
 
