@@ -147,7 +147,7 @@ Three choices were made by the owner from options I laid out:
 - **Why:** the old handler had no `catch`: a rejected fetch or a non-JSON body (for example a platform error page) threw an unhandled rejection and the box showed nothing.
 - **Thought process:** placeholder, styles and layout are unchanged. Slugs are deduplicated because the API rejects duplicates.
 - **Why not the alternatives:** a separate compare component would duplicate the form and error handling.
-- **Verified:** `tsc` clean and build passes. Browser checks (both boxes answering, the 429 message) run in the deploy step.
+- **Verified:** `tsc` clean and build passes. Browser-checked on the live site in Chrome (2026-12-02, Groq): Allen's box answered "is there a hostel and what does it cost?" with the partnered hostels and that the cost is not in the facts; the Kota compare box answered Allen vs Motion with Motion cheaper (₹1,35,000) and smaller (110 vs 180); changing a dropdown cleared the old answer; picking Allen in both dropdowns answered normally ("The batch size is 180."), not a 400; the 6th ask in a minute returned 429 and the box showed "Too many questions — please wait a minute and try again."
 
 ### src/app/institute/[slug]/page.tsx and src/app/coaching/[city]/[exam]/page.tsx
 - **What:** the detail page passes `institutes={[{ slug, name }]}`. The city page renders the compare box under the card grid when at least 2 institutes are rich.
