@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import InstituteAiSummary from "@/components/InstituteAiSummary";
 import { SITE_URL } from "@/lib/site";
 import {
   getCityExamCombos,
@@ -37,6 +38,7 @@ export default async function CityExamPage({ params }: Props) {
   const institutes = getInstitutesByCityAndExam(city, exam);
   const EXAM = exam.toUpperCase();
   const City = city.charAt(0).toUpperCase() + city.slice(1);
+  const rich = institutes.filter(isRichInstitute);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -95,6 +97,12 @@ export default async function CityExamPage({ params }: Props) {
           </Link>
         ))}
       </div>
+
+      {rich.length >= 2 && (
+        <InstituteAiSummary
+          institutes={rich.map(({ slug, name }) => ({ slug, name }))}
+        />
+      )}
     </div>
   );
 }

@@ -125,7 +125,7 @@ export default async function InstituteDetailPage({ params }: Props) {
         ) : null}
       </section>
 
-      {rich && <InstituteAiSummary slug={inst.slug} name={inst.name} />}
+      {rich && <InstituteAiSummary institutes={[{ slug: inst.slug, name: inst.name }]} />}
     </div>
   );
 }
