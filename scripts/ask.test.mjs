@@ -1,3 +1,4 @@
+// Run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/ask.test.mjs (package.json has no "type"; Node warns when loading ask.ts)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MISSING, factsText, factsFallback, onlyKnownNumbers } from "../src/lib/ask.ts";
@@ -40,18 +41,19 @@ const thin = {
 
 test("factsText rich", () => {
   const t = factsText([rich]);
-  for (const s of ["₹1,62,000", "180", "4.6 (1420 reviews)", "Hostel: Yes"]) assert.ok(t.includes(s), s);
+  for (const s of ["₹1,62,000", "Batch size: 180", "4.6 (1420 reviews)", "Hostel: Yes"]) assert.ok(t.includes(s), s);
 });
 
 test("factsText thin", () => {
   const t = factsText([thin]);
-  assert.ok(t.split(MISSING).length - 1 >= 6);
+  assert.equal(t.split(MISSING).length - 1, 9); // fee, batch, rating, hostel, scholarship, founded, description, highlights, faqs
   assert.ok(!t.includes("null") && !t.includes("undefined"));
 });
 
 test("factsFallback", () => {
   const lines = factsFallback([rich, thin]).split("\n");
   assert.equal(lines.length, 3);
+  for (const s of ["₹1,62,000", "Hostel: Yes"]) assert.ok(lines[1].includes(s), s);
   assert.ok(lines[2].includes(MISSING));
 });
 
