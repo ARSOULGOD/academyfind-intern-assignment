@@ -79,13 +79,13 @@ Scale note (not built): at 15k institutes, building every page at deploy time ge
 
 - **`NEXT_PUBLIC_SITE_URL` must be set on Vercel.** It needs `https://` (a bare domain makes `new URL()` fail the build) and is baked in at build time, so changing it needs a redeploy. Without it every canonical, sitemap URL and JSON-LD `url` points at `https://academyfind.com`, not the deployed site.
 - **This staging site is indexable on purpose.** A real staging site should be `noindex` so it never competes with production. It is open here only because the brief asks to prove crawlability.
-- **The API routes were fixed in Task 3.** They answered without grounding, returned `keyPrefix`, accepted the key as `NEXT_PUBLIC_GEMINI_API_KEY` and left `/api/institutes` open. See [Task 3 — Change log](#task-3--change-log). No Gemini key is deployed until that work is verified on the live site.
+- **The API routes were fixed in Task 3.** They answered without grounding, returned `keyPrefix`, accepted the key as `NEXT_PUBLIC_GEMINI_API_KEY` and left `/api/institutes` open. See [Task 3 — Change log](#task-3--change-log). The key is set on Vercel and goes live with the Task 3 deploy, after the real-key checks pass locally; see Task 3 — Honest limits.
 - **Prebuilding every page does not scale to 15k.** See the scale note above.
 
 ## Task 3 — Change log
 
 Three choices were made by the owner from options I laid out:
-- **Where the counters live: Upstash Redis over plain `fetch` (owner picked B).** Rejected: A, in-memory per instance, because each Vercel instance counts alone and resets on cold start, so "300 AI calls a day" would not be a real cap. C, Vercel WAF rate rules only, because the brief wants protection in code; the WAF goes in the infra section as the outer layer. Cost of B: a free account and one short network call per API request, no npm package.
+- **Where the counters live: Upstash Redis over plain `fetch` (owner picked B).** Rejected: A, in-memory per instance, because each Vercel instance counts alone and resets on cold start, so "300 AI calls a day" would not be a real cap. C, Vercel WAF rate rules only, because the brief wants protection in code; the WAF goes in the infra section as the outer layer. Cost of B: a free account and up to 4 short Upstash calls per ask (proxy, cache read, budget, cache write) and 1 per `/api/institutes` request, no npm package.
 - **Scope of Ask AI: single plus compare (owner picked it).** The API takes 1 or 2 slugs and city pages get a compare box. Rejected: single only, because the brief names comparing two institutes.
 - **`/api/institutes`: keep it, locked down (owner picked it).** Rejected: delete it. Nothing in the site calls it since Task 1, so deleting is the strongest lock, but keeping it shows the protections the brief lists.
 
@@ -130,20 +130,20 @@ Three choices were made by the owner from options I laid out:
   8. Success: cache for 86400 s (a failed cache write is ignored) and return `{ answer }`.
   - Every response is `{ answer }` or `{ error }`. `keyPrefix` and `NEXT_PUBLIC_GEMINI_API_KEY` are gone from the code.
 - **Why:** the old route called Gemini with no data, trusted the client, leaked the first 8 characters of the key and could be hit without limit.
-- **Thought process:** `thinkingBudget: 0` because 2.5 Flash thinks by default and those tokens count against `maxOutputTokens`, which could leave every answer empty and silently turn each into the fallback. The rules tell the model not to compute differences, write "x/5" or number lists, so correct answers do not trip the number check. The fallback returns 200 `{ answer }`, so the UI needs no special case. Fallbacks are not cached.
+- **Thought process:** `thinkingBudget: 0` because 2.5 Flash thinks by default and those tokens count against `maxOutputTokens`, which could leave every answer empty and silently turn each into the fallback. The rules tell the model not to compute differences, write "x/5" or number lists, so correct answers are less likely to trip the number check. The fallback returns 200 `{ answer }`, so the UI needs no special case. Fallbacks are not cached.
 - **Why not the alternatives:** the key in the URL ends up in logs. Putting the question in the system prompt makes injection easier. Caching fallbacks would keep serving the weaker answer after the AI recovers. Failing open on the budget would let an Upstash outage remove the spend cap.
 - **Verified (no keys, `GEMINI_API_KEY= KV_REST_API_URL= KV_REST_API_TOKEN= npx next start`):** 2100-character body gives 413; bad JSON, 3 slugs, mixed city/exam, a 301-character question and a 2-character question give 400; unknown slug gives 404; a thin slug (`patna-horizon-jee`) gives 200 with the fallback and the missing-value text; Allen gives 200 with the fallback containing `₹1,62,000`. `grep` for `keyPrefix` and `NEXT_PUBLIC_GEMINI` in `src` and `.env.example`: no match. Not yet verified: the live Gemini call, the cache hit, the budget breaker and the model name against a real key; these are verified in the deploy step.
 
 ### src/app/api/institutes/route.ts
 - **What:** `city` and `exam` are required, lowercase letters and hyphens, and must be a pair in `getCityExamCombos()` (400 for malformed, 404 for an unknown pair). `page` is optional, an integer from 1 (400 otherwise), fixed page size 10. Each row has only `slug, name, address, annualFeeInr, batchSize, rating, reviewCount`. Response is `{ institutes, page, totalPages }`. A page past the end returns an empty list.
-- **Why:** a no-parameter call used to return the whole dataset, which is the scraping target.
+- **Why:** it had no limit, no origin check and returned full records (description, highlights, FAQs), so a scraper could pull the whole dataset by looping over the few city/exam pairs.
 - **Thought process:** the fields are the ones the city page card shows, so the API gives nothing the HTML does not. Format checks run before the lookup.
 - **Why not the alternatives:** deleting it was the owner's rejected option. Returning full records leaks descriptions and FAQs that the listing does not need.
 - **Verified:** no params 400; `Kota`/`jee` 400; `mars`/`xyz` 404; `page=0` 400; `kota/jee` 200 with 5 rows, exactly those 7 keys, `totalPages` 1; `page=2` gives an empty list.
 
 ### src/components/InstituteAiSummary.tsx
 - **What:** takes `institutes: { slug, name }[]`. One institute: the old box. Two or more: "Compare institutes with AI" with two labelled `<select>`s, defaulting to the first two; choosing the same one twice sends one slug. Input has `maxLength={300}`. `handleAsk` shows a friendly message on 429, the JSON `error` on other failures, and a generic message on a non-JSON body or a rejected fetch; `loading` is always reset in `finally`. Answer text uses `whitespace-pre-line` so the fallback's lines show.
-- **Why:** Task 1 noted the old handler had no `catch`, so a 429 or a network failure left the box stuck or silent.
+- **Why:** the old handler had no `catch`: a rejected fetch or a non-JSON body (for example a platform error page) threw an unhandled rejection and the box showed nothing.
 - **Thought process:** placeholder, styles and layout are unchanged. Slugs are deduplicated because the API rejects duplicates.
 - **Why not the alternatives:** a separate compare component would duplicate the form and error handling.
 - **Verified:** `tsc` clean and build passes. Browser checks (both boxes answering, the 429 message) run in the deploy step.
@@ -164,14 +164,14 @@ Three choices were made by the owner from options I laid out:
 ## Task 3 — Honest limits
 
 - **Same-origin check is spoofable.** `Sec-Fetch-Site` and `Origin` can be set by any non-browser client. The check stops lazy scrapers and other sites calling our AI. It does not stop a determined attacker.
-- **A per-IP limit is beaten by many IPs.** That is why the global AI budget (50 per hour, 300 per day) exists: spend is capped no matter how many IPs are used. When the budget is hit, everyone gets the facts fallback until the window passes.
+- **A per-IP limit is beaten by many IPs.** That is why the global AI budget (50 per hour, 300 per day) exists: spend is capped no matter how many IPs are used. When the budget is hit, everyone gets the facts fallback until the window passes. Over-budget requests still increment the daily counter, so a flood after the hourly cap soon exhausts the daily cap and AI stays off until the end of the UTC day. Windows are the UTC clock hour and the UTC day.
 - **HTML pages stay scrapable by design.** We serve `/coaching/*` and `/institute/*` to crawlers on purpose, so no API change can stop page scraping. That is for the infra layer below.
 - **A cached answer can be up to 24 hours stale.** The data only changes on redeploy, so the exposure is a cached answer outliving a data change until it expires.
 - **The number check can reject a correct answer.** "1.62 lakh" is not the same number as `₹1,62,000`, so it falls back. The check also rejects ordinals and list numbers ("1.", "2nd") that are not in the data. Both fail safe, to the facts fallback.
 - **The model can still word things loosely.** The number check and the literal `Not verified / not available` values limit the damage. They do not make a wrong sentence impossible.
 - **Rate limit and budget depend on Upstash.** If it is down, per-IP limits stop working (fail open) and AI calls stop (fail closed). The site keeps answering with the facts fallback.
 - **The self-check needs a flag to be quiet.** It is run with `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/ask.test.mjs`. `package.json` was deliberately not changed.
-- **Upstash env names are assumed.** `KV_REST_API_URL` and `KV_REST_API_TOKEN` are what I expect the Vercel integration to set. Not confirmed until the integration is added.
+- **Upstash env names are assumed.** `KV_REST_API_URL` and `KV_REST_API_TOKEN` are what I expect the Vercel integration to set. The integration is added; the variable names are not yet checked in Vercel.
 - **Not yet run:** the live Gemini call, the Upstash cache, budget and 429 paths, and the browser checks. They are verified in the deploy step, not claimed here.
 
 ### Why crawlers cannot be blocked by this work
@@ -180,7 +180,7 @@ Googlebot, GPTBot, ClaudeBot and Google-Extended keep access to `/coaching/*` an
 - The proxy matcher is `/api/:path*` only, so the proxy never runs for a page request.
 - There are no User-Agent exemptions on `/api`. A scraper can claim to be Googlebot, so identity by UA would be a hole.
 - `robots.txt` already has `Disallow: /api/`, so well-behaved crawlers do not call the API.
-- The pages are SSR (prebuilt) and make no API calls while rendering. The Ask box only calls on submit.
+- The pages are server-rendered at build time (static, `●`) and make no API calls while rendering. The Ask box only calls on submit.
 - Verified with the four User-Agents on one city page and one institute page: 200.
 
 ## Task 3 — Stopping a live attack at the infra level
@@ -188,23 +188,23 @@ Googlebot, GPTBot, ClaudeBot and Google-Extended keep access to `/coaching/*` an
 This is a plan, not a record of anything configured. The code above is the inner layer; during a live bot, DDoS or scraping attack, these are the steps in order. Code cannot stop traffic that is still reaching our servers, so the edge has to.
 
 1. **Check what is being hit.** Vercel dashboard, Observability and Firewall traffic: which paths, which IPs or ASNs, which countries. If it is `/api/ask-institute`, spend is capped by the budget breaker; if it is pages, only the edge can help.
-2. **Turn on Attack Challenge Mode** (Vercel Firewall). Every visitor gets a challenge, which stops most scripted traffic immediately. Verified search crawlers are let through by Vercel. Use it as a stopgap, since it adds friction for real users.
+2. **Turn on Attack Mode** (Vercel Firewall, "Enable Attack Mode"; it expires on its own after 1, 6 or 24 hours). Every visitor gets a challenge, which stops most scripted traffic immediately. Verified search crawlers are let through by Vercel. Use it as a stopgap, since it adds friction for real users.
 3. **Block the source.** Add a WAF custom rule on the IP, ASN or country driving the attack, action Deny. Rules apply within seconds and need no deploy.
 4. **Tighten rate limiting at the edge.** Add a Vercel WAF rate-limit rule on `/api/*` per IP, lower than the in-code limit, so abusive requests never reach a function. Leave `/coaching/*` and `/institute/*` out of the rule, or give them a much higher threshold, so crawlers are not caught.
-5. **Turn on bot protection** (Vercel managed bot ruleset) in challenge or deny mode with verified bots allowed. This is how real Googlebot and GPTBot stay in.
+5. **Turn on the Bot Protection managed ruleset** in Challenge mode. Vercel excludes verified bots (Googlebot, GPTBot, ClaudeBot and Google-Extended are in its directory) automatically. Keep the separate AI bots ruleset on Allow: on Deny it blocks GPTBot and ClaudeBot.
 6. **Lower the AI budget constants** (50 per hour, 300 per day) in `route.ts` and redeploy, if the Gemini bill is the worry. Because the counters are global, this works whatever the number of IPs.
-7. **Check crawlers still get 200.** Fetch `/coaching/kota/jee` and an institute page with `curl` and a Googlebot UA, and look at the firewall log for denied verified bots. A challenge that blocks crawlers costs us indexing.
-8. **Afterwards.** Review the logs, keep the rules that worked, remove Attack Challenge Mode, and note the attack in the incident record.
+7. **Check crawler access.** Use Search Console URL Inspection, Test live URL (fetched from Google's own IPs), and the Firewall view of verified-bot traffic. A `curl` with a Googlebot User-Agent comes from our IP, so it only shows what a spoofed UA sees. A challenge that blocks crawlers costs us indexing.
+8. **Afterwards.** Review the logs, keep the rules that worked, remove Attack Mode, and note the attack in the incident record.
 
-**Cloudflare in front of Vercel (if the domain is on it):**
-- **Turnstile** on the Ask form. The widget gives a token, and the API route must verify it server side with Cloudflare's siteverify endpoint. A token that is only checked in the browser proves nothing. This is not built; it needs a Cloudflare account and a client widget.
+**Edge choice and Cloudflare:** use one edge. Vercel advises against a reverse proxy in front of it, and Vercel Bot Protection does not work behind one. If the domain must sit behind Cloudflare, use Cloudflare's bot tools instead of Vercel Bot Protection (Vercel reads the client IP from `CF-Connecting-IP`).
+- **Turnstile** on the Ask form (works without the domain being on Cloudflare). The widget gives a token, and the API route must verify it server side with Cloudflare's siteverify endpoint. A token that is only checked in the browser proves nothing. This is not built; it needs a Cloudflare account and a client widget.
 - **WAF rate-limiting rules** on `/api/*`, same idea as the Vercel rule.
-- **Super Bot Fight Mode** (plan permitting) or Bot Fight Mode, with **verified bots** set to Allow.
+- **Bot Fight Mode** excludes verified bots by default and has no setting for it. "Allow verified bots" exists only in **Super Bot Fight Mode** (Pro plan and up). Cloudflare's "Block AI bots" overrides allowing verified bots, so it must stay off or GPTBot and ClaudeBot get blocked.
 - **Why a "Googlebot" User-Agent is not proof:** anyone can send that header. A real Googlebot is verified by reverse DNS (the IP resolves to `googlebot.com` or `google.com` and forward-resolves back to the same IP) or by the CDN's verified-bot list, which does that check for us. Rules must never trust the UA string alone, in either direction.
-- Cloudflare in front means Vercel sees Cloudflare's IPs, so the real client IP has to come from the header Cloudflare sets. Check that `x-forwarded-for` is still the client before relying on the per-IP limit.
+- Behind Cloudflare, Vercel sees Cloudflare's IPs, so check that the per-IP limit in `proxy.ts` still reads the real client IP (`x-forwarded-for`) before relying on it.
 
 **Google Cloud, the Gemini key:**
-- **API quota caps:** set a per-minute and a per-day request quota on the Generative Language API for the project. This is a hard stop on spend that does not depend on our code.
+- **API quota caps:** set a per-minute and a per-day request quota on the Generative Language API for the project. This caps the request count independently of our code. Together with `maxOutputTokens` and the bounded input it bounds spend.
 - **Restrict the key** to the Generative Language API only. Application restrictions (IP or referrer) do not fit Vercel's changing IPs, so the API restriction plus server-only storage is the control.
 - **Billing budget with alerts** at set percentages, sent to email, so a spike is noticed even if the quota is not hit. A budget alert does not stop spend by itself.
 - **Rotate the key** if it leaks: create a new key, update `GEMINI_API_KEY` on Vercel, redeploy, then delete the old one.
