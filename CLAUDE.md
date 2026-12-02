@@ -60,9 +60,22 @@ src/components/InstituteAiSummary.tsx  client "Ask AI" box: detail page (1 insti
 - Learned (Task 3):
   - Stop a local server by the PID listening on its port (`ss -ltnp | grep :3100`). `pkill -f "next start"` also matches and kills the calling shell.
   - `tsc --noEmit` leaves an untracked `tsconfig.tsbuildinfo`; delete it, don't commit it.
-  - Browser checks work through the Claude in Chrome extension once it is connected. Its screenshots land in `/tmp/claude-chrome-screenshots-*`; copy the ones worth keeping into `docs/screenshots/<task>/` and link them from DECISIONS.md. Task 2's screenshots can follow the same pattern (`docs/screenshots/task2/`).
+  - Browser checks work through the Claude in Chrome extension once it is connected. Its screenshots land in `/tmp/claude-chrome-screenshots-*`; copy the ones worth keeping into `docs/screenshots/<task>/` and link them from DECISIONS.md. Task 2's screenshots ended up in `docs/task2_screenshots/`.
   - Polling the live ask endpoint: stay under 5 asks a minute, or our own rate limit answers 429.
-- [ ] Task 2
+- [x] Task 2: written up in DECISIONS.md:
+  - 2.1: 9 prompt results (academyfind.com cited 0 of 9);
+  - 2.2: why competitors were cited;
+  - 2.3: `curl` inspection plus a reproduce block;
+  - 2.4: top 5 fixes.
+
+  Screenshots are in `docs/task2_screenshots/` (36 PNGs), not `docs/screenshots/task2/`. This task had no code changes and no spec or plan, because it was manual.
+  - Key findings:
+    - GPTBot and ClaudeBot get a Cloudflare 403 although `robots.txt` allows them. Confirmed in the Cloudflare dashboard on 2026-12-02.
+    - The 5 `/{city}/{category}` links in `llms.txt` are indexable soft 404s.
+    - Pages show 0 "₹" (fees appear as "On Request").
+    - JSON-LD is only in the RSC payload, not in the served HTML.
+    - Every page is `no-store` and nothing is cached at the edge.
+  - Optional extras not done: a View Source screenshot, Google's Rich Results Test, and a `site:academyfind.com` count.
 - [x] Task 3: done, live and browser-checked. Specs/plans: `docs/superpowers/specs/2026-12-02-task3-grounded-ai-bot-defense-design.md` + `...-task3-groq-switch-design.md`, plans of the same names in `docs/superpowers/plans/`. Write-up in DECISIONS.md (Task 3 sections). Code: `src/proxy.ts` (only `/api/:path*`: same-origin check + Upstash per-IP limits), `src/lib/upstash.ts`, `src/lib/ask.ts` (facts, fallback, number check), rewritten ask route, locked-down `/api/institutes`, Ask box with compare mode on city pages.
   - AI provider: Groq `openai/gpt-oss-120b` (`reasoning_effort: "low"`, `include_reasoning: false`), answers in under 1 s and tersely (e.g. "No."; the user is fine with that). Switched from Gemini on 2026-12-02: `gemini-2.5-flash` is retired for new keys (404) and `gemini-3.5-flash` often answered 503 or hung.
   - Vercel env: `GROQ_API_KEY` (set and working live) plus the Upstash integration's `KV_REST_API_URL` / `KV_REST_API_TOKEN`. `GEMINI_API_KEY` is unused; delete it on Vercel if still there. The same values are in the git-ignored `.env.local`, so local runs share the live Upstash cache and AI budget (`ai:h:*`, `ai:d:*`, `ask:v1:*`).
@@ -70,3 +83,4 @@ src/components/InstituteAiSummary.tsx  client "Ask AI" box: detail page (1 insti
   - Live-verified: 403s; 429 at the 6th ask a minute (a spoofed `X-Forwarded-For` doesn't bypass it on Vercel); encoded paths also 429; crawler UAs 200 on pages; real Groq answer live. Browser checks passed in Chrome on 2026-12-02: both Ask boxes, same institute twice, answer cleared on dropdown change, friendly 429 message. Screenshots in `docs/screenshots/task3/`, linked from DECISIONS.md.
   - Open item: the Gemini key, Upstash token and Groq key were all pasted in chat on 2026-12-02. Rotate all three after grading (Upstash: Reset Credentials, then update Vercel).
 - [ ] Task 4
+  - For the Loom's "walk through one live AI screenshot", use `docs/task2_screenshots/gemini-3-sources.png`: Gemini cites findmyinstitute.com 4 times for its Allen vs Resonance page. The action to beat it is fix 2 in 2.4, an exact-match comparison page with verified fees.

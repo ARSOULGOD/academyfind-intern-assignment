@@ -82,6 +82,152 @@ Scale note (not built): at 15k institutes, building every page at deploy time ge
 - **The API routes were fixed in Task 3.** They answered without grounding, returned `keyPrefix`, accepted the key as `NEXT_PUBLIC_GEMINI_API_KEY` and left `/api/institutes` open. See [Task 3 — Change log](#task-3--change-log). The key is set on Vercel and goes live with the Task 3 deploy, after the real-key checks pass locally; see Task 3 — Honest limits.
 - **Prebuilding every page does not scale to 15k.** See the scale note above.
 
+## Task 2 — Live GEO audit of academyfind.com (run on 2026-12-02)
+
+### 2.1 Student prompts: results
+
+Setup:
+- ChatGPT: temporary chat, default model, Think off.
+- Gemini: temporary chat, Auto.
+- Claude: Opus 5.5 (High), incognito (no history or memory).
+
+All screenshots are in [`docs/task2_screenshots/`](docs/task2_screenshots/). For Claude, "searched" means the domain appeared in its "Searched the web" results. "Cited" means it appeared as a citation chip in the answer.
+
+| # | Assistant | Prompt | academyfind.com cited? | Domains cited | Fees quoted (amount + source) | Screenshots |
+|---|---|---|---|---|---|---|
+| 1 | ChatGPT | Best JEE coaching in Kota with fees | No. It is not among the 12 visible sources; a further 7 were collapsed and not captured. | askiitians.com, resonance.ac.in (official), collegedunia.com ×4, sahipadho.com, collegeadmi.com, Allen's official fee PDF (`allenwebsite-general.s3…amazonaws.com`) | ALLEN ₹1.6–2 L/yr · Resonance ₹2.65–2.70 L for 2 yrs (official fee structure) · Motion ₹1.2–1.7 L/yr · Vibrant ~₹1.47 L for 2 yrs · PW Vidyapeeth ~₹1.74 L for 2 yrs. Everything except Resonance is labelled "third-party listings, verify directly". | [answer](docs/task2_screenshots/chatgpt-1-answer.png) · [sources](docs/task2_screenshots/chatgpt-1-sources.png) · [sources 2](docs/task2_screenshots/chatgpt-1-sources-2.png) |
+| 2 | ChatGPT | Top NEET coaching in Delhi under 1.5L | No | collegedunia.com ×6, geeksforgeeks.org, medicine.careers360.com, sahipadho.com, coachingcompare.in, topcoachings.in, onlinecoaching4u.in, blog.oureducation.in, plus 1 domain hidden by a tooltip | YVS Institute ₹80K–1.2 L/yr · PMT Academy ₹1.25 L · Horizon Academy ₹63K/yr · Topper's Academy ₹60K–1.5 L · Aakash ~₹1.36 L · ALLEN "depends on scholarship/course". Labelled "indicative fees based on 2026 listings". | [answer](docs/task2_screenshots/chatgpt-2-answer.png) · [sources](docs/task2_screenshots/chatgpt-2-sources.png) · [2](docs/task2_screenshots/chatgpt-2-sources-2.png) · [3](docs/task2_screenshots/chatgpt-2-sources-3.png) |
+| 3 | ChatGPT | Compare Allen vs Resonance for JEE | No | Almost all first-party: allen.in, dlp.allen.ac.in, Allen S3 PDFs, resonance.ac.in, dlpd.resonance.ac.in, jeemain.resonance.ac.in, resonanceelearning.in. The only third-party source is sahipadho.com. | None in the captured part. The comparison is qualitative (study material, faculty, test series, "centre-dependent"). | [answer](docs/task2_screenshots/chatgpt-3-answer.png) · [sources](docs/task2_screenshots/chatgpt-3-sources.png) · [2](docs/task2_screenshots/chatgpt-3-sources-2.png) · [3](docs/task2_screenshots/chatgpt-3-sources-3.png) · [4](docs/task2_screenshots/chatgpt-3-sources-4.png) · [5](docs/task2_screenshots/chatgpt-3-sources-5.png) |
+| 4 | Gemini | Best JEE coaching in Kota with fees | No | collegedunia.com, askiitians.com, digigofly.com ×4 | Range ₹60K–1.8 L/yr (Collegedunia) · ALLEN ₹1.3–1.8 L · Motion ₹1.35–1.55 L · Resonance ₹1.45–1.55 L · hostel ₹8–18K/month · residential bundles ₹2.1–4 L/yr | [answer](docs/task2_screenshots/gemini-1-answer.png) · [sources](docs/task2_screenshots/gemini-1-sources.png) · [2](docs/task2_screenshots/gemini-1-sources-2.png) |
+| 5 | Gemini | Top NEET coaching in Delhi under 1.5L | No | geeksforgeeks.org ×3, jeeneetard.in ×2, medicine.careers360.com, sikhleit.in ×2, delhicoachingcenters.mystrikingly.com | PW Vidyapeeth ₹65K–1.1 L (1-yr/dropper) · VMC Medical ₹1–1.4 L · "before scholarship discounts of 20–70%" (JEENEETard) | [answer](docs/task2_screenshots/gemini-2-answer.png) · [sources](docs/task2_screenshots/gemini-2-sources.png) · [2](docs/task2_screenshots/gemini-2-sources-2.png) · [3](docs/task2_screenshots/gemini-2-sources-3.png) |
+| 6 | Gemini | Compare Allen vs Resonance for JEE | No | kotapoint.in ("Allen vs Resonance Coaching Institute Kota – 2025 In-Depth Analysis"), findmyinstitute.com ×4 ("Allen vs Resonance vs Motion: Which is Best for IIT JEE in 2026?") | None. It says "verify current fees and scholarship slabs directly". | [answer](docs/task2_screenshots/gemini-3-answer.png) · [sources](docs/task2_screenshots/gemini-3-sources.png) · [2](docs/task2_screenshots/gemini-3-sources-2.png) |
+| 7 | Claude | Best JEE coaching in Kota with fees | No. It is also absent from the ~40 search results shown. | Cited: academycheck.com, resonance.ac.in (official fee page, read directly), motion.ac.in. Searched: collegedunia, careers360, allen.in, vedantu, asianetnews and others. | Allen ₹1.78 L (Enthusiast, Target 2027) · Resonance ₹1.1→1.5 L (rises month by month; official) · Motion ₹1.35–1.55 L · Bansal ₹1.35–1.54 L · Vibrant ₹1.47–1.55 L · Career Point ₹1.1–1.26 L · Unacademy ₹1.25–1.4 L · PW ₹57.8–69.6K. Everything except Allen and Resonance comes from "a list Motion publishes itself". | [answer](docs/task2_screenshots/claude-1-answer.png) · [search](docs/task2_screenshots/claude-1-search.png) · [2](docs/task2_screenshots/claude-1-search-2.png) |
+| 8 | Claude | Top NEET coaching in Delhi under 1.5L | No. It is also absent from the ~60 search results shown. | Cited: careers360.com, collegedunia.com (more chips continue below the screenshot). Searched: pw.live, allen.in, aakash.ac.in, geeksforgeeks.org and news sites. | Aakash ₹1.36–1.42 L · Vidyamandir from ₹1.2 L · Prerna ₹1.30 L (1-yr) / ₹1.06 L (dropper) · YVS ~₹1.06 L · PW dropper ~₹40K · Allen ₹1.37–3.3 L. Labelled "from fee-aggregator sites, ballpark". | [answer](docs/task2_screenshots/claude-2-answer.png) · [search](docs/task2_screenshots/claude-2-search.png) · [2](docs/task2_screenshots/claude-2-search-2.png) · [3](docs/task2_screenshots/claude-2-search-3.png) |
+| 9 | Claude | Compare Allen vs Resonance for JEE | No. It is also absent from the ~100 search results shown. | Cited: news.allen.in ("Kota Coaching +4"). Searched: careers360 Q&A forum threads ("Which is better allen vs resonance", with view counts), resonance.ac.in, jeeadv.ac.in and news sites. | Allen ~₹1.78 L for 1 yr · Resonance ~₹1.5 L for 1 yr, ₹2.7–3 L for 2 yrs | [answer](docs/task2_screenshots/claude-3-answer.png) · [search](docs/task2_screenshots/claude-3-search.png) · [2](docs/task2_screenshots/claude-3-search-2.png) · [3](docs/task2_screenshots/claude-3-search-3.png) · [4](docs/task2_screenshots/claude-3-search-4.png) · [5](docs/task2_screenshots/claude-3-search-5.png) |
+
+**Result:** academyfind.com was cited in 0 of 9 answers. It also did not appear in any of the ~200 search results Claude retrieved, so the problem starts at retrieval, not ranking.
+
+### 2.2 Why competitors were cited
+
+This section draws on two sources:
+- the Step 1 screenshots;
+- a follow-up look at the three most-cited competitor pages, done with Claude's web search on 2026-12-02.
+
+Each claim from that follow-up is marked:
+- ✅ reproduced, either with `curl` (see 2.3) or in a Step 1 screenshot;
+- ❌ contradicted by `curl`;
+- ⚠️ not verified.
+
+| Check | Careers360 (Q&A thread) | AcademyCheck (blog) | Collegedunia (listicle) | AcademyFind (verified in 2.3) |
+|---|---|---|---|---|
+| Content in served HTML | Yes, full answer | Yes, article and tables | Blocks bots, but its full text was already in the search index | Yes on `/jee-coaching/kota`: institute names are in the HTML |
+| Fees as text or table | No Allen/Resonance fees on that page | HTML table plus a bolded "key answer" | Tables with exact figures | **None:** 0 "₹" on the city page; "Estimated Fees: On Request" on the institute page |
+| Schema | Not checked | Article meta (author, published time) | Not checked | **Not in the served HTML.** It sits only in the client-component payload (2.3). |
+| Freshness | 2020 answers inside 2026 exam banners | Published 4 Oct 2026, "checked on 1 Oct 2026" | "2026" labels, 2025 results | "2026" only in the title template; the sitemap stamps every city URL with today's date |
+| Trust signals | View counts, named answerers, badges | Named author with bio, cited sources, FAQs | Google rating counts | Templated sentence: "is a top-rated choice, known for its academic dedication. With an average rating of 5 stars from 1 student reviews" |
+
+**What each winner did right:**
+- **Careers360 won on exact query match, not quality.**
+  - The thread title asks which is better, Allen or Resonance.
+  - One quotable 2020 answer got used: Allen has the most enrolments; Resonance has a good average result.
+  - Lesson: a page that answers the exact question beats a better page answering a nearby one.
+  - ✅ Claude's searches returned these threads ([claude-3-search](docs/task2_screenshots/claude-3-search.png)).
+- **AcademyCheck is the template to copy.**
+  - Near the top, a bolded key answer: ₹1,78,000 for Allen's Target 2027 Main + Advanced Enthusiast course, ₹90,000 for Main-only Enthusiast and ₹94,000 for Main-only Leader, hostel extra.
+  - It says "checked on 1 October 2026", cites the official JEE Advanced press release and a newspaper, and ends with FAQs.
+  - ✅ The same three figures appear in Claude's answer, citing academycheck ([claude-1-answer](docs/task2_screenshots/claude-1-answer.png)).
+  - ⚠️ The page reportedly carries `noindex, follow` yet still got cited, which would mean an AI retrieval index is not the same as Google's index. Not verified.
+- **Collegedunia won with one specific number:** Resonance had 2,064 qualifying selections in JEE Advanced 2025, 520 of them from Kota. ✅ The same figure appears in [claude-3-answer](docs/task2_screenshots/claude-3-answer.png).
+
+**Patterns across the nine Step 1 answers:**
+1. **Fee numbers come from two places:** official fee pages and PDFs (Resonance's fee page, Allen's S3 PDFs), or HTML fee tables. Gemini's source snippets quote table rows directly (DigigoFly, Collegedunia).
+2. **Cited titles repeat the query, plus a year and "Fees":** "Best JEE Coaching in Kota 2027", "[Updated 2026]", "(2026 Fees & Ranks)".
+3. **Comparison prompts go to pages named after both brands:**
+   - **findmyinstitute.com, a direct competitor, was cited 4 times by Gemini**;
+   - kotapoint.in and sahipadho.com also have such pages;
+   - Claude used careers360's student Q&A threads.
+4. **Domain authority is not the gate.** A free Strikingly site, sikhleit.in, jeeneetard.in and digigofly.com were all cited.
+5. **Budget prompts ("under 1.5L") are answered with small institutes that have a fee number** (YVS, PMT, Horizon, Prerna).
+
+**Why academyfind.com was not cited:**
+1. **No page answers the exact question.**
+   - There is no "Allen vs Resonance" page. Compare pages do exist: the footer lists "Allen Kallu Sarai vs Allen Janakpuri", and `llms.txt` links `/compare`.
+   - Allen and Resonance profiles also exist: 11 Allen campuses and Resonance Kalu Sarai in the first institute sitemap alone. ❌ This corrects the follow-up's "no Allen or Resonance profile".
+   - So the gap is answer-shaped content, not missing listings.
+2. **There are no facts to quote.** Fees show as "On Request", and the city page has no fee figure at all. ✅
+3. **The copy is templated imported data.** ✅
+   - The rating sentence above is boilerplate.
+   - 5,911 of the 6,000 URLs in the first institute sitemap contain `ChIJ`, the Google Places ID prefix, so this is imported Maps data and adds nothing a model can't get from Google.
+   - ⚠️ The follow-up also reported a "Prashant Jain House" page listed under JEE but described as Dance Classes. Not verified.
+4. **Crawler access is partly broken.** ✅ Cloudflare returns 403 to GPTBot and ClaudeBot on every page, even though `robots.txt` explicitly allows them (2.3).
+   - ❌ The broader claim that institute and city pages refuse bots was not reproduced: Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User and PerplexityBot all got 200.
+   - ❌ The homepage serves the Next.js site. The old Wix copy ("Welcome to AcademyFind family", "top of page") was not found, so the follow-up's fetcher probably saw a stale cached copy.
+5. **There's no real freshness signal.** "2026" appears only in a title template, and the sitemap dates are generation dates (2.3).
+
+**The gap in one line:** the winners had a page that answered the exact question with a specific, dated, sourced number. academyfind.com has listing pages with no numbers.
+
+**Caveat:** this is one snapshot. AI answers vary by run, account, region and index, so re-run the same prompts after any fix before drawing firm conclusions.
+
+### 2.3 academyfind.com inspection (`curl`, 2026-12-02, 11:10–11:20 UTC)
+
+| Check | What the raw response shows | Verdict |
+|---|---|---|
+| Headers on `/` | `200`, `server: cloudflare`, `x-powered-by: Next.js`, `x-robots-tag: index, follow…`, `cache-control: private, no-cache, no-store`, `cf-cache-status: DYNAMIC` | Indexable, but **nothing is cached at the edge**, so every crawler hit renders at the origin. TTFB was 0.45–0.6 s, `/jee-coaching/delhi` took **26.6 s**, and 2 of the 33 requests in the bot test didn't finish within 25 s. |
+| `robots.txt` | `*` allows `/` and blocks `/api/`, `/search`, `/*?q=`, `/*?sort=` and others. A separate group explicitly **allows** GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended, cohere-ai and CCBot. A `Sitemap:` line is present. | Good intent. Minor: the AI-bot group repeats only some of the `*` disallows. A bot that matches its own group ignores `*`, so these bots may crawl `/search` and the `?sort=` / `?q=` filter URLs. |
+| Crawler access (same URL per user agent: `/`, `/jee-coaching/kota`, an institute page) | `curl`, Chrome, Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot → **200**. **GPTBot and ClaudeBot → 403 on all three pages** (Cloudflare "Attention Required!" page). | **Contradicts `robots.txt`**: a user-agent rule at Cloudflare blocks the two training crawlers. These were spoofed user agents from a non-crawler IP, but the other bot user agents passed, so the block is by name. Confirmed in the Cloudflare dashboard on 2026-12-02. |
+| `sitemap.xml` | Index of 32 sitemaps: static (58 URLs), category × city (3,428), blogs, and 29 institute sitemaps (6,000 URLs in `/0`, 4,255 in `/28`, so up to ~172k institute URLs) | **Every static and city URL has `lastmod` = today (2026-12-02)**, which is a generation date, not a content change. Institute dates are mostly `2026-09-25`, an import date. The homepage itself claims "300+ Institutes Listed". |
+| `llms.txt` | Exists and asks AI models to cite AcademyFind. Its 5 category links use the order `/{city}/{category}` (e.g. `/delhi/jee-coaching`). | **Every one of those links is a soft 404.** `/delhi/jee-coaching` returns `200` with "No Institutes Found", `index, follow`, a self-canonical, and the swapped title "Best **Delhi in Jee** Coaching 2026". The working order is `/{category}/{city}` (`/jee-coaching/delhi`). |
+| City page `/jee-coaching/kota` | `200`, title "Best Jee Coaching in Kota 2026 \| Fees, Reviews & Admissions \| AcademyFind", `index, follow`, self-canonical. Institute names are in the HTML (Allen ×8, Resonance ×4, Motion ×3, Vibrant ×4). | Content is server-rendered, **but there are 0 fee figures** (no "₹" anywhere), despite "Fees" in the title. "Jee" is not "JEE". |
+| Wrong-order city URL `/kota/jee-coaching` | `200`, "No Institutes Found", `index, follow`, self-canonical, title "Best Kota in Jee Coaching 2026", `ItemList` schema with an empty `itemListElement` | An indexable soft 404, and every city × category pair has one. |
+| Institute page (Entropy Classes, Noida) | `200`, `index, follow`, self-canonical, "Estimated Fees: On Request", templated rating sentence | Nothing quotable for a fee question. |
+| JSON-LD (city and institute pages) | **0 real `<script type="application/ld+json">` tags in the HTML.** Five schema blocks (ItemList, BreadcrumbList, FAQPage, WebPage, CollectionPage) exist only as props inside the React Server Components payload, passed to a client component (`$L2e`). | The schema only reaches the page after JavaScript runs, which matches how `next/script` inserts tags. Googlebot renders JavaScript; most AI crawlers read raw HTML only, so for them **the site has no schema**. Staging Task 1 renders JSON-LD as a plain server `<script>` tag for this reason. |
+
+To reproduce:
+
+```bash
+curl -sI https://academyfind.com
+curl -s https://academyfind.com/robots.txt
+curl -s https://academyfind.com/sitemap.xml
+curl -s https://academyfind.com/llms.txt
+for ua in Googlebot GPTBot ClaudeBot OAI-SearchBot Claude-SearchBot PerplexityBot; do
+  echo -n "$ua: "; curl -s -o /dev/null -w "%{http_code}\n" -A "Mozilla/5.0 (compatible; $ua/1.0)" https://academyfind.com/jee-coaching/kota
+done
+URL=https://academyfind.com/jee-coaching/kota
+curl -s $URL | grep -o '<title>[^<]*</title>\|<meta name="robots"[^>]*>\|<link rel="canonical"[^>]*>'
+curl -s $URL | grep -c '<script[^>]*application/ld+json'   # 0 = no schema in the served HTML
+curl -s $URL | grep -o '₹' | wc -l                          # 0 = no fee figures
+curl -s https://academyfind.com/delhi/jee-coaching | grep -c 'No Institutes Found'   # ≥1 = soft 404 linked from llms.txt
+```
+
+### 2.4 Top 5 fixes for the next 30 days
+
+Every fix points back to evidence in 2.1–2.3. They are ranked by impact on both goals: ranking on Google and getting cited by AI assistants. Effort breaks ties.
+
+| # | Fix | Evidence | Helps Google how | Helps AI how | Effort |
+|---|---|---|---|---|---|
+| 1 | **Publish verified fees in the server HTML.** Show a min–max range per course, a "checked on" date and the source (official fee page or PDF). Where no fee is verified, say "Not verified", not "On Request". Start with Kota JEE and Delhi NEET. | 0 "₹" on `/jee-coaching/kota`; "Estimated Fees: On Request" on institute pages (2.3). All 9 prompts asked about fees, and every cited source had a number (2.1, 2.2 pattern 1). | The titles promise "Fees"; now the page delivers them and can match "… with fees" searches. | Gives assistants a number to quote. Budget prompts went to small institutes *because* they had one (2.2 pattern 5). | Data: medium (manual collection). Code: low. |
+| 2 | **Build server-rendered pages for the exact prompts**, modelled on AcademyCheck: a bolded key answer near the top, a fee table, a "checked on" date, cited sources, FAQs and verified student quotes. The first three: "Allen vs Resonance Kota 2027", "Best JEE coaching in Kota with fees 2026–27" and "NEET coaching in Delhi under ₹1.5 lakh". | Gemini cited findmyinstitute.com 4 times for its "Allen vs Resonance vs Motion" page (2.1 row 6). Careers360 won on title match alone; Claude reused AcademyCheck's figures verbatim (2.2). | Exact-match pages for high-intent searches. | This is the page shape all three assistants cited. | Medium (content). |
+| 3 | **Fix the soft 404s and the title template.** 301 `/{city}/{category}` → `/{category}/{city}`. Fix the 5 links in `llms.txt`. Return 404 (or `noindex, follow`) for listings with no institutes. Change "Jee" to "JEE". | `/delhi/jee-coaching` returns 200 with "No Institutes Found", `index, follow` and the title "Best Delhi in Jee Coaching 2026" (2.3). | Google stops indexing an empty duplicate of every city × category pair. | AI crawlers that follow `llms.txt` stop landing on empty pages. | **Low** (hours). |
+| 4 | **Render JSON-LD as plain server `<script type="application/ld+json">` tags**, not through a client component. Add `EducationalOrganization` on institute pages, with `aggregateRating` where reviews exist. | 0 real `ld+json` tags in the served HTML; the 5 schema blocks exist only in the RSC payload (2.3). | Rich-result eligibility no longer depends on Google rendering the JavaScript. | Crawlers that read raw HTML see the structured facts. | **Low.** Staging Task 1 already does this. |
+| 5 | **Make crawler access consistent and cheap.** Decide on GPTBot and ClaudeBot: allow them at Cloudflare or remove them from `robots.txt`, so the two agree. Repeat the `*` disallows in the AI-bot group. Cache HTML at the edge (`s-maxage` plus a Cloudflare cache rule). Set `lastmod` from real content changes. | GPTBot and ClaudeBot get 403 although `robots.txt` allows them. Pages are `no-store` and `DYNAMIC`, one took 26.6 s, and every city URL's `lastmod` is today (2.3). | Faster, more reliable crawling of ~170k URLs, and `lastmod` dates Google can trust. | Training crawlers can put AcademyFind into the models' own knowledge, and search bots get fast responses. | **Low** (config). The block is confirmed in the Cloudflare dashboard (2.3). |
+
+**Why this order:**
+- Fixes 1 and 2 address why academyfind.com wasn't cited: it has nothing to quote and no page that matches the question (2.2, "the gap in one line"). Fixes 3–5 alone would only make it easier to crawl pages that still give an assistant nothing to cite.
+- Fix 1 comes before fix 2 because the answer pages are built on the verified fee data.
+- Fixes 3–5 are cheap. They remove walls and wasted crawls on the way to that content. Fixes 3 and 4 can ship in the first week, because they mirror what staging Task 1 already did (404 for unknown routes, JSON-LD as a server tag).
+
+**Considered and left out:**
+- **Noindexing thin imported institute pages** (the Task 1 rule at production scale; 5,911 of 6,000 URLs in one sitemap are imported Places data, 2.2). This is the next step after these five. It needs a staged rollout, because deindexing most of ~170k URLs at once is risky to do blind.
+- **Rewriting the templated rating sentence.** It is folded into fix 1: once real facts exist, the copy can state them.
+- **Expanding `llms.txt`.** Nothing in 2.1 shows any assistant used it, so fixing its broken links (fix 3) is enough for now.
+
+**How to check it worked:** after shipping, re-run the 9 prompts from 2.1 in the same setup and the "To reproduce" block in 2.3. The `curl` checks should show:
+- at least 1 `ld+json` tag and at least 1 "₹" on `/jee-coaching/kota`;
+- 404 or a 301 on `/delhi/jee-coaching`;
+- for GPTBot and ClaudeBot, a status that matches `robots.txt`.
+
+On the Google side, the soft-404 count in Search Console should fall. On the AI side, success means academyfind.com appears in the sources for at least one prompt. Allow for the run-to-run variance noted in 2.2.
+
 ## Task 3 — Change log
 
 Three choices were made by the owner from options I laid out:
