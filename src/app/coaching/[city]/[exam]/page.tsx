@@ -1,38 +1,59 @@
-"use client";
-
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import type { Institute } from "@/lib/institutes";
+import { SITE_URL } from "@/lib/site";
+import {
+  getCityExamCombos,
+  getInstitutesByCityAndExam,
+  isRichInstitute,
+} from "@/lib/institutes";
 
-export default function CityExamPage() {
-  const params = useParams<{ city: string; exam: string }>();
-  const city = params?.city || "";
-  const exam = params?.exam || "";
+type Props = { params: Promise<{ city: string; exam: string }> };
 
-  const [institutes, setInstitutes] = useState<Institute[]>([]);
-  const [loading, setLoading] = useState(true);
+export const dynamicParams = false;
 
-  useEffect(() => {
-    if (!city || !exam) return;
-    fetch(`/api/institutes?city=${encodeURIComponent(city)}&exam=${encodeURIComponent(exam)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setInstitutes(data.institutes || []);
-      })
-      .finally(() => setLoading(false));
-  }, [city, exam]);
+export function generateStaticParams() {
+  return getCityExamCombos();
+}
 
-  if (loading) {
-    return (
-      <div className="py-12 text-center text-stone-500">
-        Loading coaching institutes...
-      </div>
-    );
-  }
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { city, exam } = await params;
+  const institutes = getInstitutesByCityAndExam(city, exam);
+  const EXAM = exam.toUpperCase();
+  const City = city.charAt(0).toUpperCase() + city.slice(1);
+  return {
+    title: `Best ${EXAM} Coaching in ${City} | AcademyFind`,
+    description: `Compare ${institutes.length} ${EXAM} coaching institutes in ${City}: annual fees, batch sizes, hostel availability and student ratings.`,
+    alternates: { canonical: `/coaching/${city}/${exam}` },
+    ...(!institutes.some(isRichInstitute) && { robots: { index: false, follow: true } }),
+  };
+}
+
+export default async function CityExamPage({ params }: Props) {
+  const { city, exam } = await params;
+  const institutes = getInstitutesByCityAndExam(city, exam);
+  const EXAM = exam.toUpperCase();
+  const City = city.charAt(0).toUpperCase() + city.slice(1);
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `Best ${EXAM} coaching in ${City}`,
+    itemListElement: institutes.map((inst, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: inst.name,
+      url: `${SITE_URL}/institute/${inst.slug}`,
+    })),
+  };
 
   return (
     <div className="space-y-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <div>
         <h1 className="text-2xl font-bold capitalize text-stone-900">
           Best {exam.toUpperCase()} Coaching in {city}

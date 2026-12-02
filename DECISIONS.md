@@ -54,3 +54,9 @@ Scale note (not built): at 15k institutes, building every page at deploy time ge
 - **Why:** the old one listed all 12 institutes, including thin ones. Verified: now exactly 10 URLs.
 - **Thought process:** `lastModified: new Date()` claimed every page changed on every fetch, and Google ignores `changeFrequency` and `priority`.
 - **Why not the alternatives:** listing thin pages invites crawling pages we noindex.
+
+### src/app/coaching/[city]/[exam]/page.tsx
+- **What:** now an async server component that reads the dataset directly, with `generateStaticParams`, `dynamicParams = false`, `generateMetadata` and an `ItemList` JSON-LD script. Card and header markup unchanged; the loading state is gone.
+- **Why:** the client fetch left the HTML empty for crawlers. Verified: build lists the 4 combos as `●` (was `ƒ`), Allen appears in the raw HTML, and `mars/xyz` and `Kota/JEE` return 404 (were 200).
+- **Thought process:** the title, description and canonical are set per page; `noindex, follow` is added only when no institute on the page is rich (patna/jee). Kota shows no robots meta.
+- **Why not the alternatives:** calling `/api/institutes` from the server adds a pointless hop and an HTTP dependency at build; keeping the client fetch stays invisible to crawlers. `dynamicParams = true` would render any URL as a 200 empty page.
